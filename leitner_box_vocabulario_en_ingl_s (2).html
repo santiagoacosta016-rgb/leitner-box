@@ -1,0 +1,1749 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Leitner Box • Vocabulario en Inglés</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+
+    /* 3D Card Flip Animation */
+    .perspective-1000 {
+      perspective: 1200px;
+    }
+    .flip-card-inner {
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .flip-card-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .flip-face {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .flip-back {
+      transform: rotateY(180deg);
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- Toast / Message Box (Replaces alert) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shadow-indigo-200 shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight">Leitner Box</h1>
+          <p class="text-xs text-slate-500 hidden sm:block">Repetición espaciada inteligente para inglés</p>
+        </div>
+      </div>
+
+      <!-- Simulated Date Indicator & Actions -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div id="date-badge" class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 text-slate-600 text-xs font-medium border border-slate-200/70" title="Fecha activa del sistema de repaso">
+          <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <span id="current-date-label">Hoy</span>
+        </div>
+
+        <button onclick="openAddCardModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>Nueva tarjeta</span>
+        </button>
+
+        <button onclick="openImportModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs sm:text-sm font-medium transition cursor-pointer" title="Importar lote de palabras o respaldo">
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          <span class="hidden sm:inline">Importar / Respaldo</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- VIEW 1: DASHBOARD -->
+    <div id="dashboard-view" class="space-y-6 sm:space-y-8">
+
+      <!-- Hero Banner: Hoy tienes X tarjetas pendientes -->
+      <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-800 text-white p-6 sm:p-8 shadow-lg shadow-indigo-200/60">
+        <div class="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+          <div class="space-y-2 max-w-2xl">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm text-indigo-100 text-xs font-semibold">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span>Cola inteligente por tarjeta</span>
+            </div>
+            <h2 id="hero-title" class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+              Hoy tienes 24 tarjetas para repasar
+            </h2>
+            <p id="hero-subtitle" class="text-indigo-100/90 text-sm sm:text-base leading-relaxed">
+              El sistema agrupa automáticamente las tarjetas vencidas de todas tus cajas según su fecha individual.
+            </p>
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
+            <button id="start-due-btn" onclick="startReviewSession('due')" class="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-white text-indigo-700 hover:bg-indigo-50 active:scale-[0.99] font-bold text-sm sm:text-base shadow-md transition cursor-pointer">
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
+              </svg>
+              <span id="start-due-btn-text">Empezar repaso de hoy (24)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Stats Strip inside Hero -->
+        <div class="relative z-10 mt-6 pt-5 border-t border-white/15 grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
+          <div>
+            <p class="text-indigo-200 text-xs">Pendientes hoy</p>
+            <p id="stat-due" class="text-xl font-bold mt-0.5">24</p>
+          </div>
+          <div>
+            <p class="text-indigo-200 text-xs">Repasadas hoy</p>
+            <p id="stat-reviewed-today" class="text-xl font-bold mt-0.5">0</p>
+          </div>
+          <div>
+            <p class="text-indigo-200 text-xs">Total en colección</p>
+            <p id="stat-total" class="text-xl font-bold mt-0.5">24</p>
+          </div>
+          <div>
+            <p class="text-indigo-200 text-xs">Dominadas (Caja 5+)</p>
+            <p id="stat-mastered" class="text-xl font-bold mt-0.5">0</p>
+          </div>
+        </div>
+
+        <!-- Decorative circles -->
+        <div class="absolute -right-12 -top-12 w-64 h-64 rounded-full bg-white/5 pointer-events-none"></div>
+        <div class="absolute right-24 -bottom-20 w-48 h-48 rounded-full bg-indigo-400/10 pointer-events-none"></div>
+      </section>
+
+      <!-- Filter Bar: Deck Selector & Search -->
+      <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <label for="deck-filter" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Mazo:</label>
+          <select id="deck-filter" onchange="handleFilterChange()" class="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+            <option value="ALL">Todos los mazos</option>
+          </select>
+
+          <button onclick="openHowItWorksModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-indigo-600 bg-indigo-50 hover:bg-indigo-100 transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>¿Cómo se organizan las cajas?</span>
+          </button>
+        </div>
+
+        <div class="relative w-full sm:w-64">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input id="search-input" type="text" oninput="handleFilterChange()" placeholder="Buscar palabra o significado..." class="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+      </section>
+
+      <!-- Visual 5-Box Leitner Pipeline -->
+      <section class="space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900">Tus 5 Cajas de Leitner</h3>
+            <p class="text-xs sm:text-sm text-slate-500">Haz clic en cualquier caja para ver sus tarjetas y fechas individuales, o repasarla libremente.</p>
+          </div>
+          <button id="clear-box-filter-btn" onclick="selectBoxFilter(null)" class="hidden text-xs font-semibold text-indigo-600 hover:text-indigo-800 px-3 py-1.5 rounded-lg bg-indigo-50 cursor-pointer">
+            Ver todas las cajas
+          </button>
+        </div>
+
+        <div id="boxes-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </section>
+
+      <!-- Cards List / Inspector -->
+      <section class="space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <h3 id="list-section-title" class="text-base sm:text-lg font-bold text-slate-900">Tarjetas en colección</h3>
+            <span id="list-count-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-200/80 text-slate-700">24</span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="practice-filtered-btn" onclick="startReviewSession('filtered')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+              </svg>
+              <span id="practice-filtered-label">Practicar esta selección</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Status Tabs -->
+        <div class="flex items-center gap-2 border-b border-slate-200 pb-2 overflow-x-auto">
+          <button onclick="setStatusTab('ALL')" data-tab="ALL" class="status-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition cursor-pointer">
+            Todas
+          </button>
+          <button onclick="setStatusTab('DUE')" data-tab="DUE" class="status-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-200/60 transition cursor-pointer">
+            Pendientes hoy
+          </button>
+          <button onclick="setStatusTab('SCHEDULED')" data-tab="SCHEDULED" class="status-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-200/60 transition cursor-pointer">
+            Programadas (en espera)
+          </button>
+        </div>
+
+        <!-- Cards Grid -->
+        <div id="cards-list-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </section>
+    </div>
+
+    <!-- VIEW 2: ACTIVE STUDY SESSION (FLASHCARD PLAYER) -->
+    <div id="study-view" class="hidden max-w-3xl mx-auto space-y-6">
+      <!-- Study Top Bar -->
+      <div class="flex items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+        <button onclick="exitStudySession()" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-xl hover:bg-slate-100 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+          </svg>
+          <span>Volver al panel</span>
+        </button>
+
+        <div class="flex-1 max-w-xs mx-2">
+          <div class="flex justify-between text-xs font-semibold text-slate-500 mb-1">
+            <span id="study-mode-label">Repaso diario</span>
+            <span id="study-progress-text">1 / 24</span>
+          </div>
+          <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div id="study-progress-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 5%"></div>
+          </div>
+        </div>
+
+        <label class="hidden sm:flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none" title="Si fallas una tarjeta, volverá a salir al final de esta sesión hasta que la recuerdes">
+          <input id="requeue-failed-toggle" type="checkbox" checked class="rounded text-indigo-600 focus:ring-indigo-500" />
+          <span>Repetir falladas hoy</span>
+        </label>
+      </div>
+
+      <!-- 3D Flashcard Stage -->
+      <div id="flashcard-stage" class="perspective-1000">
+        <div id="flashcard-inner" class="flip-card-inner relative w-full min-h-[390px] sm:min-h-[420px]">
+
+          <!-- FRONT FACE -->
+          <div id="card-front-face" class="flip-face absolute inset-0 w-full h-full bg-white rounded-3xl border border-slate-200/90 shadow-xl shadow-slate-200/50 p-6 sm:p-10 flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-2">
+              <span id="study-deck-badge" class="px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold">
+                Vocabulario #1
+              </span>
+              <span id="study-box-badge" class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100 text-xs font-bold">
+                Caja 1 • 1 día
+              </span>
+            </div>
+
+            <div class="my-auto text-center space-y-5 py-6">
+              <p class="text-xs font-semibold uppercase tracking-widest text-slate-400">¿Qué significa y cómo se usa?</p>
+              <h2 id="study-front-word" class="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight break-words">
+                Comfortable
+              </h2>
+
+              <div class="flex items-center justify-center gap-3 pt-1">
+                <button type="button" onclick="speakEnglish(currentStudyCard().front)" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs sm:text-sm font-semibold transition cursor-pointer">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                  </svg>
+                  <span>Escuchar pronunciación</span>
+                </button>
+              </div>
+
+              <!-- Optional Hint -->
+              <div id="study-hint-wrapper" class="pt-2">
+                <button id="show-hint-btn" type="button" onclick="revealHint()" class="text-xs font-medium text-slate-400 hover:text-indigo-600 underline decoration-dotted underline-offset-4 cursor-pointer">
+                  💡 Necesito una pista
+                </button>
+                <p id="study-hint-text" class="hidden max-w-md mx-auto mt-2 px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200/70 text-amber-900 text-xs sm:text-sm">
+                </p>
+              </div>
+            </div>
+
+            <div class="pt-2">
+              <button type="button" onclick="flipCard()" class="w-full py-3.5 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-sm sm:text-base shadow-md shadow-indigo-200 transition cursor-pointer">
+                Voltear tarjeta (Espacio)
+              </button>
+            </div>
+          </div>
+
+          <!-- BACK FACE -->
+          <div id="card-back-face" class="flip-face flip-back absolute inset-0 w-full h-full bg-white rounded-3xl border border-indigo-200 shadow-xl shadow-slate-200/50 p-6 sm:p-8 flex flex-col justify-between overflow-y-auto">
+            <div>
+              <div class="flex items-center justify-between gap-2 pb-4 border-b border-slate-100">
+                <div class="flex items-center gap-2">
+                  <span id="study-back-word" class="text-lg sm:text-xl font-extrabold text-slate-900">Comfortable</span>
+                  <button type="button" onclick="speakEnglish(currentStudyCard().front)" class="p-1.5 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-600 hover:text-indigo-700 transition cursor-pointer" title="Escuchar palabra">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                    </svg>
+                  </button>
+                </div>
+                <button type="button" onclick="flipCard()" class="text-xs font-medium text-slate-400 hover:text-slate-700 cursor-pointer">
+                  ↻ Ver frente
+                </button>
+              </div>
+
+              <!-- Meanings & Examples List -->
+              <div id="study-meanings-container" class="mt-4 space-y-3.5">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+
+            <!-- Leitner Self-Evaluation Controls -->
+            <div class="mt-6 pt-4 border-t border-slate-100 space-y-3">
+              <p class="text-center text-xs text-slate-500">
+                Sé estricto: ¿recordaste los significados principales y pudiste pensar un ejemplo?
+              </p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button type="button" onclick="gradeCurrentCard(false)" class="flex flex-col items-center justify-center py-3 px-4 rounded-2xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-800 transition cursor-pointer">
+                  <span class="font-bold text-sm">Fallé / Dudé (Tecla 1)</span>
+                  <span class="text-xs text-rose-600 mt-0.5">Vuelve a Caja 1 (Repaso diario)</span>
+                </button>
+
+                <button type="button" onclick="gradeCurrentCard(true)" class="flex flex-col items-center justify-center py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition cursor-pointer">
+                  <span class="font-bold text-sm">La recordé completa (Tecla 2)</span>
+                  <span id="grade-pass-subtext" class="text-xs text-emerald-100 mt-0.5">Sube a Caja 2 • Próximo en 3 días</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Session Complete Screen -->
+      <div id="study-complete-screen" class="hidden bg-white rounded-3xl border border-slate-200 p-8 sm:p-12 text-center space-y-5 shadow-sm">
+        <div class="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+        <div class="space-y-2 max-w-md mx-auto">
+          <h3 class="text-2xl font-extrabold text-slate-900">¡Sesión completada!</h3>
+          <p id="session-summary-text" class="text-sm text-slate-600 leading-relaxed">
+            Has repasado todas las tarjetas programadas. Cada tarjeta quedó agendada en su caja con su fecha individual.
+          </p>
+        </div>
+        <div class="pt-2 flex flex-wrap items-center justify-center gap-3">
+          <button onclick="exitStudySession()" class="px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm transition cursor-pointer">
+            Volver a mis cajas
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Subtle Footer with Simulation Tool for Testing Dates -->
+  <footer class="border-t border-slate-200/80 bg-white py-4 px-4 sm:px-6 mt-12">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+      <p>Tu progreso se guarda automáticamente en este navegador.</p>
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-slate-400">Probar calendario:</span>
+        <button onclick="advanceSimulatedDays(1)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition cursor-pointer" title="Avanza 1 día virtual para comprobar cómo vencen las tarjetas de Caja 1">
+          +1 día
+        </button>
+        <button onclick="advanceSimulatedDays(3)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition cursor-pointer" title="Avanza 3 días virtuales para comprobar Caja 2">
+          +3 días
+        </button>
+        <button onclick="advanceSimulatedDays(7)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition cursor-pointer" title="Avanza 7 días virtuales para comprobar Caja 3">
+          +7 días
+        </button>
+        <button id="reset-sim-date-btn" onclick="resetSimulatedDate()" class="hidden px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 font-medium transition cursor-pointer">
+          Volver a fecha real
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- MODAL 1: ADD / EDIT SINGLE CARD -->
+  <div id="add-card-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+        <h3 id="card-modal-title" class="text-lg font-bold text-slate-900">Agregar nueva flashcard</h3>
+        <button onclick="closeAddCardModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <form id="card-form" onsubmit="saveCardForm(event)" class="space-y-4">
+        <input type="hidden" id="edit-card-id" value="" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Palabra o expresión (Inglés) *</label>
+            <input id="input-front" type="text" required placeholder="Ej: Look forward to" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Mazo o categoría</label>
+            <input id="input-deck" type="text" list="decks-datalist" placeholder="Ej: Phrasal Verbs" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <datalist id="decks-datalist"></datalist>
+          </div>
+        </div>
+
+        <!-- Dynamic Meanings Container -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <label class="block text-xs font-semibold text-slate-700">Significados principales y ejemplos *</label>
+            <button type="button" onclick="addMeaningFieldRow()" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer">
+              + Añadir otro significado
+            </button>
+          </div>
+          <div id="meanings-fields-container" class="space-y-3">
+            <!-- Rows added by JS -->
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Pista opcional (en español)</label>
+          <input id="input-hint" type="text" placeholder="Ej: Se usa cuando esperas algo con ilusión." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div class="pt-3 flex items-center justify-end gap-2.5 border-t border-slate-100">
+          <button type="button" onclick="closeAddCardModal()" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm cursor-pointer">
+            Guardar tarjeta
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: BULK IMPORT / BACKUP -->
+  <div id="import-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 shadow-2xl space-y-6">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+        <h3 class="text-lg font-bold text-slate-900">Importar nuevas palabras o respaldar</h3>
+        <button onclick="closeImportModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <!-- Quick Bulk Paste Section -->
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h4 class="text-sm font-bold text-slate-800">1. Pegar lote de flashcards (entran directo a Caja 1)</h4>
+          <button type="button" onclick="copyGeminiPrompt()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold cursor-pointer">
+            <span>📋 Copiar plantilla para pedir listas a Gemini</span>
+          </button>
+        </div>
+        <p class="text-xs text-slate-500 leading-relaxed">
+          Pega aquí el bloque JSON generado o usa el formato rápido línea por línea:<br />
+          <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">Palabra | Significado 1 | Ejemplo 1 | Significado 2 (opcional) | Ejemplo 2</code>
+        </p>
+        <input id="bulk-deck-name" type="text" placeholder="Nombre del mazo para estas tarjetas (Ej: Vocabulario #2)" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <textarea id="bulk-import-textarea" rows="5" placeholder='Ejemplo rápido:&#10;Look up to | Admirar o respetar a alguien | I have always looked up to my older sister. | Buscar información | Look it up in the dictionary.' class="w-full p-3.5 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        <button type="button" onclick="processBulkImport()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm cursor-pointer">
+          Añadir tarjetas a Caja 1
+        </button>
+      </div>
+
+      <!-- Backup & Restore Section -->
+      <div class="pt-5 border-t border-slate-200 space-y-3">
+        <h4 class="text-sm font-bold text-slate-800">2. Respaldo completo de tu progreso (JSON)</h4>
+        <p class="text-xs text-slate-500">Descarga una copia con tus cajas y fechas de repaso, o restaura un archivo previo.</p>
+        <div class="flex flex-wrap items-center gap-3">
+          <button type="button" onclick="exportBackupJSON()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer">
+            ⬇ Descargar respaldo (.json)
+          </button>
+          <label class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold cursor-pointer">
+            ⬆ Restaurar respaldo (.json)
+            <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
+          </label>
+          <button type="button" onclick="confirmResetAll()" class="ml-auto px-3 py-2 rounded-xl text-rose-600 hover:bg-rose-50 text-xs font-medium cursor-pointer">
+            Reiniciar mazo inicial
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: HOW SCHEDULING WORKS -->
+  <div id="how-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg font-bold text-slate-900">¿Cómo se resuelven los intervalos?</h3>
+        <button onclick="closeHowItWorksModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">✕</button>
+      </div>
+      <div class="space-y-3 text-sm text-slate-600 leading-relaxed">
+        <p>
+          En lugar de bloquear una caja entera para un día fijo de la semana, <strong>cada tarjeta lleva su propio reloj interno</strong>:
+        </p>
+        <ul class="space-y-2 list-disc pl-5">
+          <li><strong>Caja 1 (1 día):</strong> Tarjetas nuevas o falladas. Se repasan al día siguiente.</li>
+          <li><strong>Caja 2 (3 días):</strong> Si aciertas en Caja 1, pasa aquí y volverá a aparecer exactamente 3 días después.</li>
+          <li><strong>Caja 3 (7 días):</strong> Si entras una tarjeta hoy lunes, vencerá el próximo lunes; si entras otra el miércoles, vencerá el próximo miércoles.</li>
+          <li><strong>Caja 4 (14 días) y Caja 5 (30 días):</strong> Consolidación a mediano y largo plazo.</li>
+        </ul>
+        <p class="bg-indigo-50 text-indigo-900 p-3 rounded-xl text-xs">
+          <strong>Al abrir la app cada día:</strong> El botón principal junta automáticamente todas las tarjetas de las Cajas 1 a 5 cuya fecha ya venció hoy (o días anteriores si no pudiste entrar).
+        </p>
+      </div>
+      <div class="pt-2 text-right">
+        <button onclick="closeHowItWorksModal()" class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold cursor-pointer">
+          ¡Entendido!
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CONFIGURATION & LEITNER INTERVALS
+    // =========================================================================
+    const STORAGE_KEY = 'leitner_english_cards_v1';
+    const STATS_KEY = 'leitner_english_stats_v1';
+
+    const BOX_CONFIG = [
+      { box: 1, name: 'Caja 1', intervalDays: 1, label: 'Cada día', color: 'rose', desc: 'Nuevas o falladas' },
+      { box: 2, name: 'Caja 2', intervalDays: 3, label: 'Cada 3 días', color: 'amber', desc: 'En reconocimiento' },
+      { box: 3, name: 'Caja 3', intervalDays: 7, label: 'Cada 7 días', color: 'sky', desc: 'Consolidando' },
+      { box: 4, name: 'Caja 4', intervalDays: 14, label: 'Cada 14 días', color: 'indigo', desc: 'Bien aprendidas' },
+      { box: 5, name: 'Caja 5', intervalDays: 30, label: 'Cada 30 días', color: 'emerald', desc: 'Largo plazo' },
+    ];
+
+    // =========================================================================
+    // 2. INITIAL 24 VOCABULARY & EXPRESSIONS DECK
+    // =========================================================================
+    const INITIAL_VOCABULARY = [
+      {
+        front: 'Comfortable',
+        deck: 'Vocabulario #1',
+        meanings: [
+          { meaning: 'Cómodo/a (físicamente)', example: 'This chair is really comfortable.' },
+          { meaning: 'Tranquilo/a o seguro/a con una situación', example: 'Are you comfortable speaking in public?' }
+        ],
+        hint: 'Piensa en comodidad física o en sentirte a gusto haciendo algo.'
+      },
+      {
+        front: 'Confident',
+        deck: 'Vocabulario #1',
+        meanings: [
+          { meaning: 'Seguro/a de sí mismo/a o con confianza', example: 'She felt confident before the interview.' },
+          { meaning: 'Seguro/a o convencido/a de que algo pasará', example: "I'm confident we will finish on time." }
+        ],
+        hint: 'Se relaciona con tener confianza en uno mismo o certeza sobre un resultado.'
+      },
+      {
+        front: 'Journey',
+        deck: 'Vocabulario #1',
+        meanings: [
+          { meaning: 'Viaje o trayecto (especialmente largo)', example: 'The train journey took five hours.' },
+          { meaning: 'Proceso o etapa de crecimiento personal', example: 'Learning a new language is a long journey.' }
+        ],
+        hint: 'Sirve tanto para un desplazamiento físico como para un recorrido vital.'
+      },
+      {
+        front: 'Behave',
+        deck: 'Vocabulario #1',
+        meanings: [
+          { meaning: 'Portarse o comportarse (de cierta manera)', example: 'The children behaved well at dinner.' },
+          { meaning: 'Funcionar o reaccionar de cierta manera (sistemas/objetos)', example: 'The new software is behaving strangely.' }
+        ],
+        hint: 'Habitualmente habla de conducta, aunque también aplica a cómo opera algo.'
+      },
+      {
+        front: 'Whereas',
+        deck: 'Vocabulario #1',
+        meanings: [
+          { meaning: 'Mientras que / en cambio (contraste entre dos hechos)', example: 'I like tea, whereas my brother prefers coffee.' },
+          { meaning: 'Dado que / considerando que (uso formal o legal)', example: 'Whereas both parties agree to the terms...' }
+        ],
+        hint: 'Conector muy útil para marcar contrastes directos entre dos ideas.'
+      },
+      {
+        front: 'Another vs Other',
+        deck: 'Vocabulario #1',
+        meanings: [
+          { meaning: 'Another: uno/a más o uno/a diferente (singular contable)', example: 'Can I have another cup of coffee?' },
+          { meaning: 'Other: otro/s u otra/s (plural o tras determinantes como "the/my")', example: 'Some people agree, while other people disagree.' }
+        ],
+        hint: 'Fíjate si el sustantivo que sigue es contable singular o plural.'
+      },
+      {
+        front: 'Plus',
+        deck: 'Vocabulario #1',
+        meanings: [
+          { meaning: 'Además / y también (para añadir un argumento)', example: "The hotel is close to the beach; plus, it's cheap." },
+          { meaning: 'Ventaja o punto a favor (sustantivo)', example: 'Speaking two languages is a big plus.' },
+          { meaning: 'Más (suma matemática)', example: 'Two plus two is four.' }
+        ],
+        hint: 'Funciona como conector aditivo ("además"), ventaja o suma.'
+      },
+      {
+        front: 'Keep track',
+        deck: 'Vocabulario #1',
+        meanings: [
+          { meaning: 'Llevar la cuenta o hacer seguimiento de algo', example: 'I use a spreadsheet to keep track of my expenses.' },
+          { meaning: 'Mantenerse al tanto de cómo avanza algo', example: "It's hard to keep track of all the new apps." }
+        ],
+        hint: 'Suele ir seguida de "of" cuando indicas qué estás monitoreando.'
+      },
+      {
+        front: 'Silly mistakes',
+        deck: 'Vocabulario #1',
+        meanings: [
+          { meaning: 'Errores tontos o descuidos simples (por falta de atención)', example: 'I lost points because of silly mistakes in the math test.' },
+          { meaning: 'Equivocaciones cómicas o sin gravedad', example: 'We made a few silly mistakes during rehearsal and laughed.' }
+        ],
+        hint: 'Errores leves, generalmente evitables si revisas con calma.'
+      },
+      {
+        front: 'Light rain',
+        deck: 'Vocabulario #1',
+        meanings: [
+          { meaning: 'Lluvia suave o llovizna moderada', example: 'We went for a walk in the light rain.' },
+          { meaning: 'Precipitación débil y pasajera (pronóstico)', example: 'There will be light rain this morning.' }
+        ],
+        hint: 'Se opone a "heavy rain" (lluvia intensa o fuerte).'
+      },
+      {
+        front: 'Drove',
+        deck: 'Vocabulario #1',
+        meanings: [
+          { meaning: 'Conduje / manejé (pasado simple de "drive")', example: 'She drove all the way to the coast.' },
+          { meaning: 'Impulsó o llevó a alguien a un estado emocional/acción', example: 'The constant noise drove me crazy.' }
+        ],
+        hint: 'Pasado simple de "drive"; puede ser literal al volante o figurado.'
+      },
+      {
+        front: 'Beliefs',
+        deck: 'Vocabulario #1',
+        meanings: [
+          { meaning: 'Creencias o convicciones espirituales/personales', example: "We should respect everyone's religious beliefs." },
+          { meaning: 'Opiniones o principios que alguien considera ciertos', example: 'Her actions reflect her beliefs about fairness.' }
+        ],
+        hint: 'Plural de "belief"; engloba ideas firmes, valores o fe.'
+      },
+      {
+        front: 'Indeed',
+        deck: 'Vocabulario #1',
+        meanings: [
+          { meaning: 'De hecho / ciertamente / en efecto (para confirmar o reforzar)', example: "It was a long day—indeed, I'm exhausted." },
+          { meaning: '¿De verdad? / ¡Vaya! (en preguntas o respuestas de sorpresa)', example: 'Did she really say that? Indeed?' }
+        ],
+        hint: 'Refuerza lo dicho anteriormente o expresa sorpresa genuina.'
+      },
+      {
+        front: 'Heavy cold',
+        deck: 'Vocabulario #1',
+        meanings: [
+          { meaning: 'Resfriado fuerte o muy molesto', example: 'I caught a heavy cold and stayed in bed.' },
+          { meaning: 'Sensación de frío intenso (uso literario/descriptivo)', example: 'A heavy cold settled over the mountain valley.' }
+        ],
+        hint: 'En inglés se usa "heavy" (no "strong") para un resfriado fuerte.'
+      },
+      {
+        front: 'Bunch',
+        deck: 'Vocabulario #1',
+        meanings: [
+          { meaning: 'Montón, grupo o cantidad grande (informal)', example: 'We have a bunch of tasks to finish today.' },
+          { meaning: 'Racimo o manojo de cosas unidas', example: 'She bought a bunch of bananas at the market.' }
+        ],
+        hint: 'Muy común en inglés hablado para decir "un montón de" o "un racimo".'
+      },
+      {
+        front: 'Otherwise',
+        deck: 'Vocabulario #1',
+        meanings: [
+          { meaning: 'De lo contrario / si no', example: "Hurry up, otherwise we'll miss the bus." },
+          { meaning: 'De otra manera / en otros aspectos', example: 'The plan is risky, though otherwise solid.' }
+        ],
+        hint: 'Suele indicar la consecuencia negativa si no se cumple una condición.'
+      },
+      {
+        front: 'Grief',
+        deck: 'Vocabulario #1',
+        meanings: [
+          { meaning: 'Dolor, duelo o pesar profundo (especialmente por una pérdida)', example: 'She felt deep grief after losing her grandfather.' },
+          { meaning: 'Problemas, molestias o disgustos (coloquial)', example: "Don't give me any grief over a five-minute delay." }
+        ],
+        hint: 'Su sentido principal es el duelo o tristeza intensa.'
+      },
+      {
+        front: 'Prayer',
+        deck: 'Vocabulario #1',
+        meanings: [
+          { meaning: 'Oración o plegaria', example: 'They said a quiet prayer before dinner.' },
+          { meaning: 'Deseo o súplica ferviente', example: "It's my prayer that everything goes smoothly." }
+        ],
+        hint: 'Vinculado a rezar o a pedir algo con mucha esperanza.'
+      },
+      {
+        front: 'Faith',
+        deck: 'Vocabulario #1',
+        meanings: [
+          { meaning: 'Fe o creencia religiosa', example: 'Her faith helps her through hard times.' },
+          { meaning: 'Confianza firme en alguien o algo', example: 'I have faith in your ability to solve this.' }
+        ],
+        hint: 'Combina creencia espiritual y confianza profunda en alguien.'
+      },
+      {
+        front: 'Lift',
+        deck: 'Vocabulario #1',
+        meanings: [
+          { meaning: 'Levantar o subir algo', example: 'Can you help me lift this heavy box?' },
+          { meaning: 'Aventón / llevar a alguien en auto ("give a lift")', example: 'I can give you a lift home after work.' },
+          { meaning: 'Ascensor (inglés británico)', example: "Let's take the lift to the fourth floor." }
+        ],
+        hint: 'Puede ser elevar un objeto, llevar a alguien en coche o un ascensor.'
+      },
+      {
+        front: 'Nicely',
+        deck: 'Vocabulario #1',
+        meanings: [
+          { meaning: 'Bien, agradablemente o con amabilidad', example: 'Everything turned out nicely in the end.' },
+          { meaning: 'De forma considerable o bastante bien (coloquial)', example: 'That small investment paid off nicely.' }
+        ],
+        hint: 'Adverbio derivado de "nice" para describir resultados o actitudes favorables.'
+      },
+      {
+        front: 'Burn ("we\'ll burn")',
+        deck: 'Vocabulario #1',
+        meanings: [
+          { meaning: 'Quemar, arder o quemarse (al sol/fuego)', example: "Put on sunscreen or we'll burn in this heat." },
+          { meaning: 'Gastar energía, calorías o recursos rápidamente ("burn through")', example: "We'll burn through our savings if we aren't careful." }
+        ],
+        hint: 'Piensa tanto en fuego/sol literal como en consumir recursos o energía.'
+      },
+      {
+        front: 'Save up',
+        deck: 'Vocabulario #1',
+        meanings: [
+          { meaning: 'Ahorrar dinero poco a poco con un objetivo', example: "I'm saving up for a trip to Japan." },
+          { meaning: 'Acumular o guardar energía, tiempo o recursos', example: 'Save up your energy for tomorrow’s hike.' }
+        ],
+        hint: 'Phrasal verb enfocado en juntar dinero o reservas para algo específico.'
+      },
+      {
+        front: 'Wonder',
+        deck: 'Vocabulario #1',
+        meanings: [
+          { meaning: 'Preguntarse o tener curiosidad por algo (verbo)', example: 'I wonder if it will rain tomorrow.' },
+          { meaning: 'Maravilla o asombro (sustantivo)', example: 'The night sky is full of wonders.' }
+        ],
+        hint: 'Como verbo significa "preguntarse"; como sustantivo, "maravilla".'
+      }
+    ];
+
+    // =========================================================================
+    // 3. STATE MANAGEMENT & DATE UTILITIES
+    // =========================================================================
+    let cards = [];
+    let simulatedDayOffset = 0; // Allows testing how future days behave
+    let selectedDeck = 'ALL';
+    let selectedBoxFilter = null; // null or 1..5
+    let statusTab = 'ALL'; // 'ALL' | 'DUE' | 'SCHEDULED'
+    let searchQuery = '';
+
+    // Study session state
+    let studyQueue = [];
+    let studyInitialCount = 0;
+    let studyCompletedCount = 0;
+    let isCardFlipped = false;
+    let studySessionMode = 'due';
+
+    function getTodayDateString() {
+      const now = new Date();
+      now.setHours(0, 0, 0, 0);
+      now.setDate(now.getDate() + simulatedDayOffset);
+      return formatDateISO(now);
+    }
+
+    function formatDateISO(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function addDaysToDateStr(baseDateStr, daysToAdd) {
+      const [y, m, d] = baseDateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() + daysToAdd);
+      return formatDateISO(dt);
+    }
+
+    function diffDaysFromToday(targetDateStr) {
+      const todayStr = getTodayDateString();
+      const [ty, tm, td] = todayStr.split('-').map(Number);
+      const [xy, xm, xd] = targetDateStr.split('-').map(Number);
+      const t1 = new Date(ty, tm - 1, td);
+      const t2 = new Date(xy, xm - 1, xd);
+      return Math.round((t2 - t1) / (1000 * 60 * 60 * 24));
+    }
+
+    function isCardDue(card) {
+      return diffDaysFromToday(card.nextReview) <= 0;
+    }
+
+    function formatRelativeDueLabel(card) {
+      const diff = diffDaysFromToday(card.nextReview);
+      if (diff < 0) return `Vencida hace ${Math.abs(diff)}d`;
+      if (diff === 0) return 'Toca hoy';
+      if (diff === 1) return 'Mañana';
+      return `En ${diff} días`;
+    }
+
+    function loadCards() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            cards = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.error('Error reading localStorage:', e);
+      }
+
+      // Initialize with preloaded 24 vocabulary cards
+      const today = getTodayDateString();
+      cards = INITIAL_VOCABULARY.map((item, idx) => ({
+        id: 'card_' + (idx + 1) + '_' + Date.now(),
+        front: item.front,
+        deck: item.deck || 'Vocabulario #1',
+        meanings: item.meanings,
+        hint: item.hint || '',
+        box: 1,
+        nextReview: today,
+        lastReviewed: null,
+        reps: 0,
+        lapses: 0
+      }));
+      saveCards();
+    }
+
+    function saveCards() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
+      } catch (e) {
+        showToast('No se pudo guardar en el almacenamiento local.', 'error');
+      }
+    }
+
+    function getReviewedTodayCount() {
+      const today = getTodayDateString();
+      return cards.filter(c => c.lastReviewed === today).length;
+    }
+
+    // =========================================================================
+    // 4. SPEECH SYNTHESIS (ENGLISH PRONUNCIATION)
+    // =========================================================================
+    function speakEnglish(text) {
+      if (!('speechSynthesis' in window)) {
+        showToast('Tu navegador no soporta lectura de voz.', 'info');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      // Clean parenthetical notes if needed or read naturally
+      const cleanText = text.replace(/\(".*?"\)/g, '').trim();
+      const utterance = new SpeechSynthesisUtterance(cleanText);
+      utterance.lang = 'en-US';
+      utterance.rate = 0.94;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    // =========================================================================
+    // 5. DASHBOARD RENDERING
+    // =========================================================================
+    function renderAll() {
+      updateDateBadge();
+      updateDeckDropdown();
+      renderHeroAndStats();
+      renderBoxesPipeline();
+      renderCardsList();
+    }
+
+    function updateDateBadge() {
+      const todayStr = getTodayDateString();
+      const [y, m, d] = todayStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      const formatted = dt.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
+      const label = document.getElementById('current-date-label');
+      const resetBtn = document.getElementById('reset-sim-date-btn');
+
+      if (simulatedDayOffset === 0) {
+        label.textContent = `Hoy (${formatted})`;
+        resetBtn.classList.add('hidden');
+      } else {
+        label.textContent = `Simulado: +${simulatedDayOffset}d (${formatted})`;
+        resetBtn.classList.remove('hidden');
+      }
+    }
+
+    function updateDeckDropdown() {
+      const select = document.getElementById('deck-filter');
+      const datalist = document.getElementById('decks-datalist');
+      const decks = [...new Set(cards.map(c => c.deck || 'General'))];
+
+      const currentVal = select.value;
+      select.innerHTML = `<option value="ALL">Todos los mazos (${cards.length})</option>`;
+      datalist.innerHTML = '';
+
+      decks.forEach(deck => {
+        const count = cards.filter(c => (c.deck || 'General') === deck).length;
+        const opt = document.createElement('option');
+        opt.value = deck;
+        opt.textContent = `${deck} (${count})`;
+        select.appendChild(opt);
+
+        const dOpt = document.createElement('option');
+        dOpt.value = deck;
+        datalist.appendChild(dOpt);
+      });
+
+      if (decks.includes(currentVal) || currentVal === 'ALL') {
+        select.value = currentVal;
+      } else {
+        select.value = 'ALL';
+        selectedDeck = 'ALL';
+      }
+    }
+
+    function getDeckScopedCards() {
+      if (selectedDeck === 'ALL') return cards;
+      return cards.filter(c => (c.deck || 'General') === selectedDeck);
+    }
+
+    function renderHeroAndStats() {
+      const scoped = getDeckScopedCards();
+      const dueCards = scoped.filter(isCardDue);
+      const dueCount = dueCards.length;
+      const reviewedToday = getReviewedTodayCount();
+      const masteredCount = scoped.filter(c => c.box >= 5 && !isCardDue(c)).length;
+
+      document.getElementById('stat-due').textContent = dueCount;
+      document.getElementById('stat-reviewed-today').textContent = reviewedToday;
+      document.getElementById('stat-total').textContent = scoped.length;
+      document.getElementById('stat-mastered').textContent = masteredCount;
+
+      const heroTitle = document.getElementById('hero-title');
+      const heroSubtitle = document.getElementById('hero-subtitle');
+      const startBtn = document.getElementById('start-due-btn');
+      const startBtnText = document.getElementById('start-due-btn-text');
+
+      if (dueCount > 0) {
+        heroTitle.textContent = dueCount === 1
+          ? 'Hoy tienes 1 tarjeta para repasar'
+          : `Hoy tienes ${dueCount} tarjetas para repasar`;
+        heroSubtitle.textContent = selectedDeck === 'ALL'
+          ? 'Incluye todas las tarjetas vencidas hoy de tus 5 cajas según su fecha individual.'
+          : `Mostrando pendientes del mazo "${selectedDeck}".`;
+        startBtn.disabled = false;
+        startBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+        startBtnText.textContent = `Empezar repaso de hoy (${dueCount})`;
+      } else {
+        heroTitle.textContent = '¡Estás al día por hoy!';
+        heroSubtitle.textContent = 'No quedan tarjetas vencidas. Cada tarjeta volverá automáticamente cuando se cumpla el intervalo de su caja.';
+        startBtnText.textContent = 'Sin pendientes hoy (0)';
+      }
+    }
+
+    function renderBoxesPipeline() {
+      const grid = document.getElementById('boxes-grid');
+      const scoped = getDeckScopedCards();
+      const clearBtn = document.getElementById('clear-box-filter-btn');
+
+      if (selectedBoxFilter !== null) {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+
+      const colorStyles = {
+        rose: {
+          ring: 'ring-rose-500 border-rose-400 bg-rose-50/40',
+          badge: 'bg-rose-100 text-rose-700',
+          dot: 'bg-rose-500'
+        },
+        amber: {
+          ring: 'ring-amber-500 border-amber-400 bg-amber-50/40',
+          badge: 'bg-amber-100 text-amber-800',
+          dot: 'bg-amber-500'
+        },
+        sky: {
+          ring: 'ring-sky-500 border-sky-400 bg-sky-50/40',
+          badge: 'bg-sky-100 text-sky-700',
+          dot: 'bg-sky-500'
+        },
+        indigo: {
+          ring: 'ring-indigo-500 border-indigo-400 bg-indigo-50/40',
+          badge: 'bg-indigo-100 text-indigo-700',
+          dot: 'bg-indigo-500'
+        },
+        emerald: {
+          ring: 'ring-emerald-500 border-emerald-400 bg-emerald-50/40',
+          badge: 'bg-emerald-100 text-emerald-700',
+          dot: 'bg-emerald-500'
+        }
+      };
+
+      grid.innerHTML = BOX_CONFIG.map(cfg => {
+        const boxCards = scoped.filter(c => c.box === cfg.box);
+        const dueInBox = boxCards.filter(isCardDue).length;
+        const waitingInBox = boxCards.length - dueInBox;
+        const isSelected = selectedBoxFilter === cfg.box;
+        const st = colorStyles[cfg.color];
+
+        return `
+          <div onclick="selectBoxFilter(${cfg.box})"
+               class="group relative rounded-2xl bg-white p-4 border transition-all cursor-pointer hover:shadow-md ${isSelected ? `ring-2 ${st.ring}` : 'border-slate-200/90 hover:border-slate-300'}">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-lg ${st.badge}">
+                <span class="w-1.5 h-1.5 rounded-full ${st.dot}"></span>
+                ${cfg.name}
+              </span>
+              <span class="text-xs font-semibold text-slate-400">${cfg.label}</span>
+            </div>
+
+            <div class="flex items-baseline justify-between mt-2">
+              <div>
+                <span class="text-2xl font-extrabold text-slate-900">${boxCards.length}</span>
+                <span class="text-xs text-slate-500 ml-1">${boxCards.length === 1 ? 'tarjeta' : 'tarjetas'}</span>
+              </div>
+            </div>
+
+            <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+              <span class="${dueInBox > 0 ? 'font-bold text-indigo-600' : 'text-slate-400'}">
+                ${dueInBox > 0 ? `${dueInBox} para hoy` : '0 hoy'}
+              </span>
+              <span class="text-slate-400">${waitingInBox} en espera</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function getFilteredCardsForList() {
+      let list = getDeckScopedCards();
+
+      if (selectedBoxFilter !== null) {
+        list = list.filter(c => c.box === selectedBoxFilter);
+      }
+
+      if (statusTab === 'DUE') {
+        list = list.filter(isCardDue);
+      } else if (statusTab === 'SCHEDULED') {
+        list = list.filter(c => !isCardDue(c));
+      }
+
+      if (searchQuery.trim() !== '') {
+        const q = searchQuery.toLowerCase().trim();
+        list = list.filter(c =>
+          c.front.toLowerCase().includes(q) ||
+          c.meanings.some(m => m.meaning.toLowerCase().includes(q) || m.example.toLowerCase().includes(q))
+        );
+      }
+
+      // Sort: Due cards first, then by soonest nextReview date
+      return [...list].sort((a, b) => {
+        const diffA = diffDaysFromToday(a.nextReview);
+        const diffB = diffDaysFromToday(b.nextReview);
+        if (diffA !== diffB) return diffA - diffB;
+        return a.box - b.box;
+      });
+    }
+
+    function renderCardsList() {
+      const container = document.getElementById('cards-list-grid');
+      const filtered = getFilteredCardsForList();
+
+      const titleEl = document.getElementById('list-section-title');
+      const countBadge = document.getElementById('list-count-badge');
+      const practiceLabel = document.getElementById('practice-filtered-label');
+
+      titleEl.textContent = selectedBoxFilter !== null
+        ? `Tarjetas en Caja ${selectedBoxFilter}`
+        : 'Tarjetas en colección';
+      countBadge.textContent = filtered.length;
+      practiceLabel.textContent = `Practicar selección (${filtered.length})`;
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center space-y-2">
+            <p class="text-sm font-semibold text-slate-700">No hay tarjetas en esta vista</p>
+            <p class="text-xs text-slate-500">Prueba cambiando el filtro de caja, pestaña o búsqueda.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(card => {
+        const due = isCardDue(card);
+        const relLabel = formatRelativeDueLabel(card);
+        const boxInfo = BOX_CONFIG.find(b => b.box === card.box) || BOX_CONFIG[0];
+
+        const meaningsHtml = card.meanings.map((m, i) => `
+          <div class="text-xs space-y-0.5">
+            <p class="font-semibold text-slate-800">${i + 1}. ${escapeHtml(m.meaning)}</p>
+            <p class="text-slate-500 italic">"${escapeHtml(m.example)}"</p>
+          </div>
+        `).join('');
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h4 class="text-base font-extrabold text-slate-900">${escapeHtml(card.front)}</h4>
+                  <button onclick="speakEnglish('${escapeJs(card.front)}')" class="p-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-600 hover:text-indigo-700 transition cursor-pointer" title="Escuchar pronunciación">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                    </svg>
+                  </button>
+                </div>
+
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-700">
+                    ${boxInfo.name}
+                  </span>
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${due ? 'bg-indigo-100 text-indigo-700' : 'bg-emerald-50 text-emerald-700'}">
+                    ${relLabel}
+                  </span>
+                </div>
+              </div>
+
+              <div class="mt-3 space-y-2.5 border-t border-slate-100 pt-3">
+                ${meaningsHtml}
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px] text-slate-400">
+              <span>Mazo: <strong class="font-medium text-slate-600">${escapeHtml(card.deck || 'General')}</strong></span>
+              <div class="flex items-center gap-2">
+                <button onclick="openEditCardModal('${card.id}')" class="hover:text-indigo-600 font-medium cursor-pointer">Editar</button>
+                <span>•</span>
+                <button onclick="deleteCard('${card.id}')" class="hover:text-rose-600 font-medium cursor-pointer">Eliminar</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 6. FILTERS & SIMULATION CONTROLS
+    // =========================================================================
+    function handleFilterChange() {
+      selectedDeck = document.getElementById('deck-filter').value;
+      searchQuery = document.getElementById('search-input').value;
+      renderAll();
+    }
+
+    function selectBoxFilter(boxNum) {
+      if (selectedBoxFilter === boxNum) {
+        selectedBoxFilter = null;
+      } else {
+        selectedBoxFilter = boxNum;
+      }
+      renderAll();
+    }
+
+    function setStatusTab(tab) {
+      statusTab = tab;
+      document.querySelectorAll('.status-tab').forEach(btn => {
+        if (btn.dataset.tab === tab) {
+          btn.classList.add('bg-indigo-600', 'text-white');
+          btn.classList.remove('text-slate-600', 'hover:bg-slate-200/60');
+        } else {
+          btn.classList.remove('bg-indigo-600', 'text-white');
+          btn.classList.add('text-slate-600', 'hover:bg-slate-200/60');
+        }
+      });
+      renderCardsList();
+    }
+
+    function advanceSimulatedDays(days) {
+      simulatedDayOffset += days;
+      showToast(`Calendario adelantado +${days} día(s). Mira qué tarjetas vencieron hoy.`, 'info');
+      renderAll();
+    }
+
+    function resetSimulatedDate() {
+      simulatedDayOffset = 0;
+      showToast('Calendario restaurado a la fecha real de hoy.', 'info');
+      renderAll();
+    }
+
+    // =========================================================================
+    // 7. ACTIVE STUDY SESSION (FLASHCARD PLAYER)
+    // =========================================================================
+    function startReviewSession(mode) {
+      studySessionMode = mode;
+      let pool = [];
+
+      if (mode === 'due') {
+        pool = getDeckScopedCards().filter(isCardDue);
+        if (pool.length === 0) {
+          showToast('¡No tienes tarjetas pendientes por hoy! Puedes practicar cualquier caja desde abajo.', 'info');
+          return;
+        }
+      } else {
+        pool = getFilteredCardsForList();
+        if (pool.length === 0) {
+          showToast('No hay tarjetas en la selección actual para practicar.', 'info');
+          return;
+        }
+      }
+
+      // Shuffle slightly within same priority for natural recall
+      studyQueue = [...pool].sort(() => Math.random() - 0.5);
+      studyInitialCount = studyQueue.length;
+      studyCompletedCount = 0;
+      isCardFlipped = false;
+
+      document.getElementById('dashboard-view').classList.add('hidden');
+      document.getElementById('study-view').classList.remove('hidden');
+      document.getElementById('flashcard-stage').classList.remove('hidden');
+      document.getElementById('study-complete-screen').classList.add('hidden');
+
+      document.getElementById('study-mode-label').textContent =
+        mode === 'due' ? 'Repaso diario programado' : 'Práctica libre de selección';
+
+      renderCurrentStudyCard();
+    }
+
+    function exitStudySession() {
+      window.speechSynthesis && window.speechSynthesis.cancel();
+      document.getElementById('study-view').classList.add('hidden');
+      document.getElementById('dashboard-view').classList.remove('hidden');
+      renderAll();
+    }
+
+    function currentStudyCard() {
+      return studyQueue[0];
+    }
+
+    function renderCurrentStudyCard() {
+      if (studyQueue.length === 0) {
+        finishStudySession();
+        return;
+      }
+
+      const card = currentStudyCard();
+      isCardFlipped = false;
+      const inner = document.getElementById('flashcard-inner');
+      inner.classList.remove('is-flipped');
+
+      // Progress
+      const totalSteps = studyCompletedCount + studyQueue.length;
+      const pct = Math.min(100, Math.round((studyCompletedCount / totalSteps) * 100));
+      document.getElementById('study-progress-text').textContent = `${studyCompletedCount + 1} / ${totalSteps}`;
+      document.getElementById('study-progress-bar').style.width = `${Math.max(6, pct)}%`;
+
+      // Front details
+      const boxCfg = BOX_CONFIG.find(b => b.box === card.box) || BOX_CONFIG[0];
+      document.getElementById('study-deck-badge').textContent = card.deck || 'General';
+      document.getElementById('study-box-badge').textContent = `${boxCfg.name} • ${boxCfg.label}`;
+      document.getElementById('study-front-word').textContent = card.front;
+
+      // Hint reset
+      const hintBtn = document.getElementById('show-hint-btn');
+      const hintText = document.getElementById('study-hint-text');
+      hintText.classList.add('hidden');
+      if (card.hint && card.hint.trim() !== '') {
+        hintBtn.classList.remove('hidden');
+        hintText.textContent = card.hint;
+      } else {
+        hintBtn.classList.add('hidden');
+      }
+
+      // Back details
+      document.getElementById('study-back-word').textContent = card.front;
+      const meaningsContainer = document.getElementById('study-meanings-container');
+      meaningsContainer.innerHTML = card.meanings.map((m, idx) => `
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+          <div class="flex items-start gap-2">
+            <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+            <p class="text-sm sm:text-base font-bold text-slate-900 leading-snug">${escapeHtml(m.meaning)}</p>
+          </div>
+          <div class="pl-7 flex items-center justify-between gap-2">
+            <p class="text-xs sm:text-sm text-slate-600 italic">"${escapeHtml(m.example)}"</p>
+            <button type="button" onclick="speakEnglish('${escapeJs(m.example)}')" class="p-1.5 rounded-lg bg-white hover:bg-indigo-50 text-slate-500 hover:text-indigo-700 border border-slate-200/80 shrink-0 transition cursor-pointer" title="Escuchar oración de ejemplo">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      // Next box preview label on Pass button
+      const nextBoxNum = Math.min(5, card.box + 1);
+      const nextBoxCfg = BOX_CONFIG.find(b => b.box === nextBoxNum);
+      const passSubtext = document.getElementById('grade-pass-subtext');
+      if (card.box < 5) {
+        passSubtext.textContent = `Sube a ${nextBoxCfg.name} • Próximo en ${nextBoxCfg.intervalDays} días`;
+      } else {
+        passSubtext.textContent = `Se mantiene en Caja 5 • Próximo en 30 días`;
+      }
+    }
+
+    function revealHint() {
+      document.getElementById('show-hint-btn').classList.add('hidden');
+      document.getElementById('study-hint-text').classList.remove('hidden');
+    }
+
+    function flipCard() {
+      if (studyQueue.length === 0) return;
+      isCardFlipped = !isCardFlipped;
+      const inner = document.getElementById('flashcard-inner');
+      if (isCardFlipped) {
+        inner.classList.add('is-flipped');
+      } else {
+        inner.classList.remove('is-flipped');
+      }
+    }
+
+    function gradeCurrentCard(passed) {
+      if (studyQueue.length === 0) return;
+      const current = studyQueue.shift();
+      const today = getTodayDateString();
+      const requeueFailed = document.getElementById('requeue-failed-toggle').checked;
+
+      // Update master card record
+      const masterIdx = cards.findIndex(c => c.id === current.id);
+      if (masterIdx !== -1) {
+        const card = cards[masterIdx];
+        card.lastReviewed = today;
+
+        if (passed) {
+          card.reps = (card.reps || 0) + 1;
+          const newBox = Math.min(5, card.box + 1);
+          const interval = (BOX_CONFIG.find(b => b.box === newBox) || BOX_CONFIG[0]).intervalDays;
+          card.box = newBox;
+          card.nextReview = addDaysToDateStr(today, interval);
+        } else {
+          card.lapses = (card.lapses || 0) + 1;
+          card.box = 1;
+          card.nextReview = addDaysToDateStr(today, 1);
+        }
+        saveCards();
+      }
+
+      if (passed) {
+        studyCompletedCount++;
+      } else if (requeueFailed) {
+        // Re-insert into current session queue so user practices it again today
+        const updatedCard = cards[masterIdx] || current;
+        studyQueue.push(updatedCard);
+        showToast(`"${current.front}" vuelve a Caja 1 y saldrá de nuevo al final de esta sesión.`, 'info');
+      } else {
+        studyCompletedCount++;
+      }
+
+      renderCurrentStudyCard();
+    }
+
+    function finishStudySession() {
+      document.getElementById('flashcard-stage').classList.add('hidden');
+      document.getElementById('study-complete-screen').classList.remove('hidden');
+      document.getElementById('study-progress-bar').style.width = '100%';
+      document.getElementById('session-summary-text').textContent =
+        `Completaste ${studyCompletedCount} tarjeta(s). Cada una quedó programada en su caja correspondiente con su fecha individual.`;
+    }
+
+    // Keyboard shortcuts in study mode
+    document.addEventListener('keydown', (e) => {
+      const studyVisible = !document.getElementById('study-view').classList.contains('hidden');
+      const completeVisible = !document.getElementById('study-complete-screen').classList.contains('hidden');
+      if (!studyVisible || completeVisible) return;
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        flipCard();
+      } else if (e.key === '1' && isCardFlipped) {
+        gradeCurrentCard(false);
+      } else if (e.key === '2' && isCardFlipped) {
+        gradeCurrentCard(true);
+      }
+    });
+
+    // =========================================================================
+    // 8. ADD / EDIT / DELETE CARDS & BULK IMPORT
+    // =========================================================================
+    function openAddCardModal() {
+      document.getElementById('card-modal-title').textContent = 'Agregar nueva flashcard';
+      document.getElementById('edit-card-id').value = '';
+      document.getElementById('input-front').value = '';
+      document.getElementById('input-deck').value = selectedDeck !== 'ALL' ? selectedDeck : 'Vocabulario #1';
+      document.getElementById('input-hint').value = '';
+
+      const container = document.getElementById('meanings-fields-container');
+      container.innerHTML = '';
+      addMeaningFieldRow('', '');
+      addMeaningFieldRow('', '');
+
+      document.getElementById('add-card-modal').classList.remove('hidden');
+    }
+
+    function openEditCardModal(cardId) {
+      const card = cards.find(c => c.id === cardId);
+      if (!card) return;
+
+      document.getElementById('card-modal-title').textContent = 'Editar flashcard';
+      document.getElementById('edit-card-id').value = card.id;
+      document.getElementById('input-front').value = card.front;
+      document.getElementById('input-deck').value = card.deck || 'General';
+      document.getElementById('input-hint').value = card.hint || '';
+
+      const container = document.getElementById('meanings-fields-container');
+      container.innerHTML = '';
+      card.meanings.forEach(m => addMeaningFieldRow(m.meaning, m.example));
+
+      document.getElementById('add-card-modal').classList.remove('hidden');
+    }
+
+    function closeAddCardModal() {
+      document.getElementById('add-card-modal').classList.add('hidden');
+    }
+
+    function addMeaningFieldRow(meaningVal = '', exampleVal = '') {
+      const container = document.getElementById('meanings-fields-container');
+      const idx = container.children.length + 1;
+      const row = document.createElement('div');
+      row.className = 'p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 relative';
+      row.innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Significado #${idx}</span>
+          ${idx > 1 ? `<button type="button" onclick="this.closest('.p-3\\.5').remove()" class="text-xs text-rose-500 hover:text-rose-700 cursor-pointer">Quitar</button>` : ''}
+        </div>
+        <input type="text" class="meaning-input w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Significado en español" value="${escapeAttr(meaningVal)}" />
+        <input type="text" class="example-input w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Oración de ejemplo en inglés" value="${escapeAttr(exampleVal)}" />
+      `;
+      container.appendChild(row);
+    }
+
+    function saveCardForm(e) {
+      e.preventDefault();
+      const editId = document.getElementById('edit-card-id').value;
+      const front = document.getElementById('input-front').value.trim();
+      const deck = document.getElementById('input-deck').value.trim() || 'General';
+      const hint = document.getElementById('input-hint').value.trim();
+
+      const meaningInputs = document.querySelectorAll('.meaning-input');
+      const exampleInputs = document.querySelectorAll('.example-input');
+      const meanings = [];
+
+      meaningInputs.forEach((mInput, i) => {
+        const mVal = mInput.value.trim();
+        const eVal = exampleInputs[i] ? exampleInputs[i].value.trim() : '';
+        if (mVal) {
+          meanings.push({
+            meaning: mVal,
+            example: eVal || `Example using "${front}".`
+          });
+        }
+      });
+
+      if (!front || meanings.length === 0) {
+        showToast('Ingresa la palabra en inglés y al menos un significado.', 'error');
+        return;
+      }
+
+      if (editId) {
+        const idx = cards.findIndex(c => c.id === editId);
+        if (idx !== -1) {
+          cards[idx] = { ...cards[idx], front, deck, meanings, hint };
+          showToast('Tarjeta actualizada correctamente.', 'success');
+        }
+      } else {
+        cards.unshift({
+          id: 'card_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          front,
+          deck,
+          meanings,
+          hint,
+          box: 1,
+          nextReview: getTodayDateString(),
+          lastReviewed: null,
+          reps: 0,
+          lapses: 0
+        });
+        showToast(`"${front}" agregada a la Caja 1.`, 'success');
+      }
+
+      saveCards();
+      closeAddCardModal();
+      renderAll();
+    }
+
+    function deleteCard(cardId) {
+      const card = cards.find(c => c.id === cardId);
+      if (!card) return;
+      cards = cards.filter(c => c.id !== cardId);
+      saveCards();
+      renderAll();
+      showToast(`Tarjeta "${card.front}" eliminada.`, 'info');
+    }
+
+    // Import & Backup Modal
+    function openImportModal() {
+      document.getElementById('import-modal').classList.remove('hidden');
+    }
+    function closeImportModal() {
+      document.getElementById('import-modal').classList.add('hidden');
+    }
+
+    function copyGeminiPrompt() {
+      const promptText = `Genera un array JSON válido para importar en mi app Leitner con estas palabras en inglés: [PEGA AQUÍ TUS PALABRAS].
+Formato exacto requerido (sin texto extra fuera del JSON):
+[
+  {
+    "front": "Palabra o expresión en inglés",
+    "meanings": [
+      { "meaning": "Significado principal 1 en español", "example": "Oración de ejemplo 1 en inglés." },
+      { "meaning": "Significado 2 en español (si aplica)", "example": "Oración de ejemplo 2 en inglés." }
+    ],
+    "hint": "Pista breve en español"
+  }
+]`;
+      const tempArea = document.createElement('textarea');
+      tempArea.value = promptText;
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempArea);
+      showToast('Plantilla copiada. Pégala en Gemini junto con tus nuevas palabras.', 'success');
+    }
+
+    function processBulkImport() {
+      const raw = document.getElementById('bulk-import-textarea').value.trim();
+      const deckName = document.getElementById('bulk-deck-name').value.trim() || 'Vocabulario Nuevo';
+      if (!raw) {
+        showToast('Pega primero tus tarjetas en el cuadro de texto.', 'error');
+        return;
+      }
+
+      const today = getTodayDateString();
+      let importedCount = 0;
+
+      // Try JSON first
+      try {
+        const cleanedJson = raw.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+        const parsed = JSON.parse(cleanedJson);
+        const list = Array.isArray(parsed) ? parsed : (parsed.flashcards || []);
+        if (Array.isArray(list) && list.length > 0) {
+          list.forEach((item, idx) => {
+            if (item.front && Array.isArray(item.meanings) && item.meanings.length > 0) {
+              cards.unshift({
+                id: `card_imp_${Date.now()}_${idx}`,
+                front: String(item.front).trim(),
+                deck: item.deck || deckName,
+                meanings: item.meanings.map(m => ({
+                  meaning: String(m.meaning || '').trim(),
+                  example: String(m.example || '').trim()
+                })),
+                hint: String(item.hint || '').trim(),
+                box: 1,
+                nextReview: today,
+                lastReviewed: null,
+                reps: 0,
+                lapses: 0
+              });
+              importedCount++;
+            }
+          });
+        }
+      } catch (_) {
+        // Fallback: Pipe-separated line parser (Front | Meaning 1 | Example 1 | Meaning 2 | Example 2)
+        const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+        lines.forEach((line, idx) => {
+          const parts = line.split('|').map(p => p.trim());
+          if (parts.length >= 2) {
+            const front = parts[0];
+            const meanings = [];
+            for (let i = 1; i < parts.length; i += 2) {
+              if (parts[i]) {
+                meanings.push({
+                  meaning: parts[i],
+                  example: parts[i + 1] || `Example with "${front}".`
+                });
+              }
+            }
+            if (meanings.length > 0) {
+              cards.unshift({
+                id: `card_line_${Date.now()}_${idx}`,
+                front,
+                deck: deckName,
+                meanings,
+                hint: '',
+                box: 1,
+                nextReview: today,
+                lastReviewed: null,
+                reps: 0,
+                lapses: 0
+              });
+              importedCount++;
+            }
+          }
+        });
+      }
+
+      if (importedCount > 0) {
+        saveCards();
+        document.getElementById('bulk-import-textarea').value = '';
+        closeImportModal();
+        renderAll();
+        showToast(`¡Se agregaron ${importedCount} tarjeta(s) nuevas a la Caja 1!`, 'success');
+      } else {
+        showToast('No se reconoció el formato. Revisa el ejemplo o usa la plantilla JSON.', 'error');
+      }
+    }
+
+    function exportBackupJSON() {
+      const dataStr = JSON.stringify(cards, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `leitner_vocabulario_${getTodayDateString()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Archivo de respaldo descargado.', 'success');
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].front) {
+            cards = parsed;
+            saveCards();
+            closeImportModal();
+            renderAll();
+            showToast(`Respaldo restaurado (${cards.length} tarjetas).`, 'success');
+          } else {
+            showToast('El archivo JSON no tiene un formato válido.', 'error');
+          }
+        } catch (err) {
+          showToast('Error al leer el archivo JSON.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function confirmResetAll() {
+      localStorage.removeItem(STORAGE_KEY);
+      simulatedDayOffset = 0;
+      loadCards();
+      closeImportModal();
+      renderAll();
+      showToast('Mazo inicial de 24 tarjetas restaurado en Caja 1.', 'info');
+    }
+
+    function openHowItWorksModal() {
+      document.getElementById('how-modal').classList.remove('hidden');
+    }
+    function closeHowItWorksModal() {
+      document.getElementById('how-modal').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 9. UTILITIES & TOASTS
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const styles = {
+        success: 'bg-emerald-900 text-white border-emerald-700',
+        error: 'bg-rose-900 text-white border-rose-700',
+        info: 'bg-slate-900 text-white border-slate-700'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 ${styles[type] || styles.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3400);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeAttr(str) {
+      return String(str).replace(/"/g, '&quot;');
+    }
+
+    function escapeJs(str) {
+      return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    // Initialize on load
+    window.onload = function () {
+      loadCards();
+      renderAll();
+    };
+  </script>
+</body>
+</html>
