@@ -5,9 +5,63 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Leitner Box • Vocabulario en Inglés</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- MODAL 4: CLOUD AUTH (SUPABASE) -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Sincronización en la nube</h3>
+          <p id="auth-status-subtext" class="text-xs text-slate-500 mt-0.5">Modo local activo (sin sesión iniciada)</p>
+        </div>
+        <button onclick="closeAuthModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">✕</button>
+      </div>
+
+      <div id="auth-logged-out-view" class="space-y-4">
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Correo electrónico</label>
+            <input id="auth-email" type="email" placeholder="tu@correo.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Contraseña (mín. 6 caracteres)</label>
+            <input id="auth-password" type="password" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button type="button" onclick="handleAuthSubmit('login')" class="py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold cursor-pointer">
+            Iniciar sesión
+          </button>
+          <button type="button" onclick="handleAuthSubmit('signup')" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold cursor-pointer">
+            Crear cuenta
+          </button>
+        </div>
+        <p class="text-[11px] text-slate-400 leading-relaxed">
+          Si creas una cuenta nueva y Supabase pide confirmación por email, revisa tu bandeja antes de iniciar sesión.
+        </p>
+      </div>
+
+      <div id="auth-logged-in-view" class="hidden space-y-4">
+        <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+          Conectado como <strong id="auth-user-email"></strong>
+        </div>
+        <div class="flex flex-wrap gap-2.5">
+          <button type="button" onclick="manualCloudSync()" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold cursor-pointer">
+            Sincronizar ahora
+          </button>
+          <button type="button" onclick="handleSignOut()" class="py-2.5 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-sm font-semibold cursor-pointer">
+            Cerrar sesión
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     tailwind.config = {
       theme: {
@@ -96,6 +150,11 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
           </svg>
           <span>Nueva tarjeta</span>
+        </button>
+
+        <button id="auth-header-btn" onclick="openAuthModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs sm:text-sm font-semibold transition cursor-pointer" title="Iniciar sesión o sincronizar con la nube">
+          <span id="auth-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span id="auth-header-label">Nube</span>
         </button>
 
         <button onclick="openImportModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs sm:text-sm font-medium transition cursor-pointer" title="Importar lote de palabras o respaldo">
@@ -547,6 +606,215 @@
     // =========================================================================
     const STORAGE_KEY = 'leitner_english_cards_v1';
     const STATS_KEY = 'leitner_english_stats_v1';
+
+    // =========================================================================
+    // 1B. SUPABASE CLOUD SYNC CONFIG
+    // =========================================================================
+    const SUPABASE_URL = 'https://ropiwmjsmbjdbtwkgarl.supabase.co/rest/v1/';
+    const SUPABASE_ANON_KEY = 'sb_publishable_CY27SFs-6r_3QcCmM6WPdQ_3CcEKrrg';
+    const CLOUD_CONFIGURED =
+      !SUPABASE_URL.includes('https://ropiwmjsmbjdbtwkgarl.supabase.co/rest/v1/') && !SUPABASE_ANON_KEY.includes('sb_publishable_CY27SFs-6r_3QcCmM6WPdQ_3CcEKrrg');
+    const sb = (CLOUD_CONFIGURED && window.supabase)
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+    let currentUser = null;
+    let isSyncingCloud = false;
+
+    function updateAuthUI() {
+      const dot = document.getElementById('auth-dot');
+      const label = document.getElementById('auth-header-label');
+      const sub = document.getElementById('auth-status-subtext');
+      const outView = document.getElementById('auth-logged-out-view');
+      const inView = document.getElementById('auth-logged-in-view');
+      const emailEl = document.getElementById('auth-user-email');
+
+      if (!CLOUD_CONFIGURED) {
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+        if (label) label.textContent = 'Sin configurar';
+        if (sub) sub.textContent = 'Falta pegar SUPABASE_URL y SUPABASE_ANON_KEY en index.html';
+        if (outView) outView.classList.remove('hidden');
+        if (inView) inView.classList.add('hidden');
+        return;
+      }
+
+      if (currentUser) {
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        if (label) label.textContent = isSyncingCloud ? 'Sincronizando...' : 'Nube activa';
+        if (sub) sub.textContent = 'Sincronización automática habilitada';
+        if (emailEl) emailEl.textContent = currentUser.email || currentUser.id;
+        if (outView) outView.classList.add('hidden');
+        if (inView) inView.classList.remove('hidden');
+      } else {
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+        if (label) label.textContent = 'Iniciar sesión';
+        if (sub) sub.textContent = 'Modo local activo (inicia sesión para guardar en la nube)';
+        if (outView) outView.classList.remove('hidden');
+        if (inView) inView.classList.add('hidden');
+      }
+    }
+
+    function openAuthModal() {
+      updateAuthUI();
+      document.getElementById('auth-modal').classList.remove('hidden');
+    }
+
+    function closeAuthModal() {
+      document.getElementById('auth-modal').classList.add('hidden');
+    }
+
+    function cardToRow(card, userId) {
+      return {
+        id: card.id,
+        user_id: userId,
+        front: card.front,
+        deck: card.deck || 'General',
+        meanings: card.meanings || [],
+        hint: card.hint || '',
+        box: card.box ?? 1,
+        next_review: card.nextReview,
+        last_reviewed: card.lastReviewed || null,
+        reps: card.reps || 0,
+        lapses: card.lapses || 0,
+        updated_at: new Date().toISOString()
+      };
+    }
+
+    function rowToCard(row) {
+      return {
+        id: row.id,
+        front: row.front,
+        deck: row.deck || 'General',
+        meanings: row.meanings || [],
+        hint: row.hint || '',
+        box: row.box ?? 1,
+        nextReview: row.next_review,
+        lastReviewed: row.last_reviewed,
+        reps: row.reps || 0,
+        lapses: row.lapses || 0
+      };
+    }
+
+    async function syncUpsertCard(card) {
+      saveCards();
+      if (!sb || !currentUser || !card) return;
+      isSyncingCloud = true;
+      updateAuthUI();
+      try {
+        const { error } = await sb
+          .from('cards')
+          .upsert(cardToRow(card, currentUser.id), { onConflict: 'id' });
+        if (error) console.error('Supabase upsert error:', error);
+      } finally {
+        isSyncingCloud = false;
+        updateAuthUI();
+      }
+    }
+
+    async function syncUpsertMany(cardList) {
+      saveCards();
+      if (!sb || !currentUser || !Array.isArray(cardList) || cardList.length === 0) return;
+      isSyncingCloud = true;
+      updateAuthUI();
+      try {
+        const rows = cardList.map(c => cardToRow(c, currentUser.id));
+        const { error } = await sb.from('cards').upsert(rows, { onConflict: 'id' });
+        if (error) console.error('Supabase bulk upsert error:', error);
+      } finally {
+        isSyncingCloud = false;
+        updateAuthUI();
+      }
+    }
+
+    async function syncDeleteCard(cardId) {
+      saveCards();
+      if (!sb || !currentUser) return;
+      isSyncingCloud = true;
+      updateAuthUI();
+      try {
+        const { error } = await sb
+          .from('cards')
+          .delete()
+          .eq('id', cardId)
+          .eq('user_id', currentUser.id);
+        if (error) console.error('Supabase delete error:', error);
+      } finally {
+        isSyncingCloud = false;
+        updateAuthUI();
+      }
+    }
+
+    async function pullCloudCardsAndMerge() {
+      if (!sb || !currentUser) return;
+      isSyncingCloud = true;
+      updateAuthUI();
+      try {
+        const { data, error } = await sb.from('cards').select('*');
+        if (error) {
+          showToast('No se pudo leer desde Supabase: ' + error.message, 'error');
+          return;
+        }
+        if (!data || data.length === 0) {
+          if (cards.length > 0) {
+            await sb.from('cards').upsert(cards.map(c => cardToRow(c, currentUser.id)), { onConflict: 'id' });
+            showToast(`Se subieron ${cards.length} tarjetas locales a tu nube.`, 'success');
+          }
+          return;
+        }
+        const byId = new Map(cards.map(c => [c.id, c]));
+        for (const row of data) {
+          const cloudCard = rowToCard(row);
+          const localCard = byId.get(cloudCard.id);
+          if (!localCard || (cloudCard.lastReviewed || '') >= (localCard.lastReviewed || '')) {
+            byId.set(cloudCard.id, cloudCard);
+          }
+        }
+        cards = Array.from(byId.values());
+        saveCards();
+        renderAll();
+      } finally {
+        isSyncingCloud = false;
+        updateAuthUI();
+      }
+    }
+
+    async function handleAuthSubmit(mode) {
+      if (!sb) {
+        showToast('Primero pega SUPABASE_URL y SUPABASE_ANON_KEY en index.html.', 'error');
+        return;
+      }
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      if (!email || password.length < 6) {
+        showToast('Ingresa un correo válido y contraseña de al menos 6 caracteres.', 'error');
+        return;
+      }
+      const res = mode === 'signup'
+        ? await sb.auth.signUp({ email, password })
+        : await sb.auth.signInWithPassword({ email, password });
+      if (res.error) {
+        showToast(res.error.message, 'error');
+        return;
+      }
+      currentUser = res.data.user || (await sb.auth.getUser()).data.user;
+      updateAuthUI();
+      closeAuthModal();
+      showToast(mode === 'signup' ? 'Cuenta creada. Revisa tu correo si pide confirmación.' : 'Sesión iniciada. Sincronizando...', 'success');
+      await pullCloudCardsAndMerge();
+    }
+
+    async function manualCloudSync() {
+      await pullCloudCardsAndMerge();
+      showToast('Nube sincronizada.', 'success');
+    }
+
+    async function handleSignOut() {
+      if (!sb) return;
+      await sb.auth.signOut();
+      currentUser = null;
+      updateAuthUI();
+      closeAuthModal();
+      showToast('Cerraste sesión en la nube.', 'info');
+    }
 
     const BOX_CONFIG = [
       { box: 1, name: 'Caja 1', intervalDays: 1, label: 'Cada día', color: 'rose', desc: 'Nuevas o falladas' },
@@ -1375,7 +1643,7 @@
           card.box = 1;
           card.nextReview = addDaysToDateStr(today, 1);
         }
-        saveCards();
+        syncUpsertCard(card);
       }
 
       if (passed) {
@@ -1502,10 +1770,11 @@
         const idx = cards.findIndex(c => c.id === editId);
         if (idx !== -1) {
           cards[idx] = { ...cards[idx], front, deck, meanings, hint };
+          syncUpsertCard(cards[idx]);
           showToast('Tarjeta actualizada correctamente.', 'success');
         }
       } else {
-        cards.unshift({
+        const newCard = {
           id: 'card_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
           front,
           deck,
@@ -1516,11 +1785,11 @@
           lastReviewed: null,
           reps: 0,
           lapses: 0
-        });
+        };
+        cards.unshift(newCard);
+        syncUpsertCard(newCard);
         showToast(`"${front}" agregada a la Caja 1.`, 'success');
       }
-
-      saveCards();
       closeAddCardModal();
       renderAll();
     }
@@ -1529,7 +1798,7 @@
       const card = cards.find(c => c.id === cardId);
       if (!card) return;
       cards = cards.filter(c => c.id !== cardId);
-      saveCards();
+      syncDeleteCard(cardId);
       renderAll();
       showToast(`Tarjeta "${card.front}" eliminada.`, 'info');
     }
@@ -1638,7 +1907,7 @@ Formato exacto requerido (sin texto extra fuera del JSON):
       }
 
       if (importedCount > 0) {
-        saveCards();
+        syncUpsertMany(cards.slice(0, importedCount));
         document.getElementById('bulk-import-textarea').value = '';
         closeImportModal();
         renderAll();
@@ -1671,7 +1940,7 @@ Formato exacto requerido (sin texto extra fuera del JSON):
           const parsed = JSON.parse(e.target.result);
           if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].front) {
             cards = parsed;
-            saveCards();
+            syncUpsertMany(cards);
             closeImportModal();
             renderAll();
             showToast(`Respaldo restaurado (${cards.length} tarjetas).`, 'success');
@@ -1740,9 +2009,18 @@ Formato exacto requerido (sin texto extra fuera del JSON):
     }
 
     // Initialize on load
-    window.onload = function () {
+    window.onload = async function () {
       loadCards();
       renderAll();
+      updateAuthUI();
+      if (sb) {
+        const { data } = await sb.auth.getSession();
+        currentUser = data?.session?.user || null;
+        updateAuthUI();
+        if (currentUser) {
+          await pullCloudCardsAndMerge();
+        }
+      }
     };
   </script>
 </body>
