@@ -218,7 +218,10 @@
             <span id="list-count-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-200/80 text-slate-700">24</span>
           </div>
 
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="deduplicateNow()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition cursor-pointer" title="Elimina duplicados por mazo y palabra quedándose con el mejor progreso">
+              <span>🧹 Limpiar duplicados</span>
+            </button>
             <button id="practice-filtered-btn" type="button" onclick="startReviewSession('filtered')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
@@ -329,9 +332,14 @@
                     </svg>
                   </button>
                 </div>
-                <button type="button" onclick="flipCard()" class="text-xs font-medium text-slate-400 hover:text-slate-700 cursor-pointer">
-                  ↻ Ver frente
-                </button>
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="editCurrentStudyCard()" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer">
+                    ✎ Editar
+                  </button>
+                  <button type="button" onclick="flipCard()" class="text-xs font-medium text-slate-400 hover:text-slate-700 cursor-pointer">
+                    ↻ Ver frente
+                  </button>
+                </div>
               </div>
 
               <div id="study-meanings-container" class="mt-4 space-y-3.5"></div>
@@ -420,6 +428,23 @@
           </div>
         </div>
 
+        <div id="edit-schedule-row" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-4 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Caja Leitner</label>
+            <select id="input-box" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="1">Caja 1 (1 día)</option>
+              <option value="2">Caja 2 (3 días)</option>
+              <option value="3">Caja 3 (7 días)</option>
+              <option value="4">Caja 4 (14 días)</option>
+              <option value="5">Caja 5 (30 días)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Próximo repaso</label>
+            <input id="input-next-review" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
         <div class="space-y-3">
           <div class="flex items-center justify-between">
             <label class="block text-xs font-semibold text-slate-700">Significados principales y ejemplos *</label>
@@ -435,9 +460,14 @@
           <input id="input-hint" type="text" placeholder="Ej: Se usa cuando esperas algo con ilusión." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
 
-        <div class="pt-3 flex items-center justify-end gap-2.5 border-t border-slate-100">
-          <button type="button" onclick="closeAddCardModal()" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">Cancelar</button>
-          <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm cursor-pointer">Guardar tarjeta</button>
+        <div class="pt-3 flex items-center justify-between gap-2.5 border-t border-slate-100">
+          <button id="delete-card-modal-btn" type="button" onclick="deleteCardFromModal()" class="hidden px-4 py-2.5 rounded-xl text-sm font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer">
+            Eliminar tarjeta
+          </button>
+          <div class="flex items-center gap-2.5 ml-auto">
+            <button type="button" onclick="closeAddCardModal()" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">Cancelar</button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm cursor-pointer">Guardar tarjeta</button>
+          </div>
         </div>
       </form>
     </div>
@@ -562,9 +592,9 @@
   <script>
     const STORAGE_KEY = 'leitner_english_cards_v1';
 
-    // Supabase config (URL base del proyecto, sin /rest/v1/)
+    // Supabase config (URL base del proyecto)
     const SUPABASE_URL = 'https://ropiwmjsmbjdbtwkgarl.supabase.co';
-    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJvcGl3bWpzbWJqZGJ0d2tnYXJsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxNTQ4MDMsImV4cCI6MjExMzczMDgwM30.1AJgGU0evvo08hoqqD1oTzbXW2hCA7UzNYsiXoJ-Ezo';
+    const SUPABASE_ANON_KEY = 'sb_publishable_CY27SFs-6r_3QcCmM6WPdQ_3CcEKrrg';
 
     let sb = null;
     try {
@@ -675,13 +705,60 @@
       return `En ${diff} días`;
     }
 
+    function normalizeCardKey(card) {
+      const deck = String(card.deck || 'General').trim().toLowerCase();
+      const front = String(card.front || '').trim().toLowerCase();
+      return `${deck}::${front}`;
+    }
+
+    function cardScore(card) {
+      return (Number(card.box) || 1) * 1000 + (Number(card.reps) || 0) * 10 - (Number(card.lapses) || 0);
+    }
+
+    function deduplicateCardsList(list, syncDeletes = false) {
+      const byKey = new Map();
+      const removedIds = [];
+
+      for (const card of list) {
+        const key = normalizeCardKey(card);
+        const existing = byKey.get(key);
+        if (!existing) {
+          byKey.set(key, card);
+          continue;
+        }
+
+        const existingScore = cardScore(existing);
+        const candidateScore = cardScore(card);
+        const existingDate = existing.lastReviewed || '';
+        const candidateDate = card.lastReviewed || '';
+
+        const shouldReplace =
+          candidateScore > existingScore ||
+          (candidateScore === existingScore && candidateDate > existingDate);
+
+        if (shouldReplace) {
+          removedIds.push(existing.id);
+          byKey.set(key, card);
+        } else {
+          removedIds.push(card.id);
+        }
+      }
+
+      const uniqueCards = Array.from(byKey.values());
+      if (syncDeletes && removedIds.length > 0) {
+        removedIds.forEach(id => syncDeleteCard(id));
+      }
+      return { uniqueCards, removedCount: removedIds.length };
+    }
+
     function loadCards() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            cards = parsed;
+            cards = deduplicateCardsList(parsed, false).uniqueCards;
+            saveCards();
             return;
           }
         }
@@ -871,20 +948,38 @@
           }
           return;
         }
+
+        const cloudCards = data.map(rowToCard);
         const byId = new Map(cards.map(c => [c.id, c]));
-        for (const row of data) {
-          const cloudCard = rowToCard(row);
-          const localCard = byId.get(cloudCard.id);
-          if (!localCard || (cloudCard.lastReviewed || '') >= (localCard.lastReviewed || '')) {
-            byId.set(cloudCard.id, cloudCard);
+        for (const c of cloudCards) {
+          const prev = byId.get(c.id);
+          if (!prev || (c.lastReviewed || '') >= (prev.lastReviewed || '')) {
+            byId.set(c.id, c);
           }
         }
-        cards = Array.from(byId.values());
+
+        const merged = deduplicateCardsList(Array.from(byId.values()), true);
+        cards = merged.uniqueCards;
         saveCards();
         renderAll();
+        if (merged.removedCount > 0) {
+          showToast(`Se limpiaron ${merged.removedCount} duplicado(s) automáticamente.`, 'info');
+        }
       } finally {
         isSyncingCloud = false;
         updateAuthUI();
+      }
+    }
+
+    async function deduplicateNow() {
+      const result = deduplicateCardsList(cards, true);
+      cards = result.uniqueCards;
+      saveCards();
+      renderAll();
+      if (result.removedCount > 0) {
+        showToast(`Se eliminaron ${result.removedCount} tarjeta(s) duplicada(s).`, 'success');
+      } else {
+        showToast('No había tarjetas duplicadas.', 'info');
       }
     }
 
@@ -1196,6 +1291,11 @@
       return studyQueue[0] || null;
     }
 
+    function editCurrentStudyCard() {
+      const card = currentStudyCard();
+      if (card) openEditCardModal(card.id);
+    }
+
     function renderCurrentStudyCard() {
       if (studyQueue.length === 0) {
         finishStudySession();
@@ -1302,7 +1402,8 @@
     document.addEventListener('keydown', (e) => {
       const studyVisible = !document.getElementById('study-view').classList.contains('hidden');
       const completeVisible = !document.getElementById('study-complete-screen').classList.contains('hidden');
-      if (!studyVisible || completeVisible) return;
+      const modalOpen = !document.getElementById('add-card-modal').classList.contains('hidden');
+      if (!studyVisible || completeVisible || modalOpen) return;
       if (e.code === 'Space') { e.preventDefault(); flipCard(); }
       else if (e.key === '1' && isCardFlipped) gradeCurrentCard(false);
       else if (e.key === '2' && isCardFlipped) gradeCurrentCard(true);
@@ -1314,6 +1415,8 @@
       document.getElementById('input-front').value = '';
       document.getElementById('input-deck').value = selectedDeck !== 'ALL' ? selectedDeck : 'Vocabulario #1';
       document.getElementById('input-hint').value = '';
+      document.getElementById('edit-schedule-row').classList.add('hidden');
+      document.getElementById('delete-card-modal-btn').classList.add('hidden');
       const container = document.getElementById('meanings-fields-container');
       container.innerHTML = '';
       addMeaningFieldRow('', '');
@@ -1328,13 +1431,25 @@
       document.getElementById('input-front').value = card.front;
       document.getElementById('input-deck').value = card.deck || 'General';
       document.getElementById('input-hint').value = card.hint || '';
+      document.getElementById('input-box').value = String(card.box || 1);
+      document.getElementById('input-next-review').value = card.nextReview || getTodayDateString();
+      document.getElementById('edit-schedule-row').classList.remove('hidden');
+      document.getElementById('delete-card-modal-btn').classList.remove('hidden');
       const container = document.getElementById('meanings-fields-container');
       container.innerHTML = '';
       (card.meanings || []).forEach(m => addMeaningFieldRow(m.meaning, m.example));
+      if ((card.meanings || []).length === 0) addMeaningFieldRow('', '');
       document.getElementById('add-card-modal').classList.remove('hidden');
     }
 
     function closeAddCardModal() { document.getElementById('add-card-modal').classList.add('hidden'); }
+
+    function deleteCardFromModal() {
+      const cardId = document.getElementById('edit-card-id').value;
+      if (!cardId) return;
+      deleteCard(cardId);
+      closeAddCardModal();
+    }
 
     function addMeaningFieldRow(meaningVal = '', exampleVal = '') {
       const container = document.getElementById('meanings-fields-container');
@@ -1371,9 +1486,15 @@
       if (editId) {
         const idx = cards.findIndex(c => c.id === editId);
         if (idx !== -1) {
-          cards[idx] = { ...cards[idx], front, deck, meanings, hint };
+          const box = Number(document.getElementById('input-box').value) || cards[idx].box || 1;
+          const nextReview = document.getElementById('input-next-review').value || cards[idx].nextReview || getTodayDateString();
+          cards[idx] = { ...cards[idx], front, deck, meanings, hint, box, nextReview };
           syncUpsertCard(cards[idx]);
           showToast('Tarjeta actualizada.', 'success');
+          if (!document.getElementById('study-view').classList.contains('hidden')) {
+            studyQueue = studyQueue.map(item => item.id === editId ? cards[idx] : item);
+            renderCurrentStudyCard();
+          }
         }
       } else {
         const newCard = {
@@ -1391,7 +1512,11 @@
 
     function deleteCard(cardId) {
       cards = cards.filter(c => c.id !== cardId);
+      studyQueue = studyQueue.filter(c => c.id !== cardId);
       syncDeleteCard(cardId);
+      if (!document.getElementById('study-view').classList.contains('hidden')) {
+        renderCurrentStudyCard();
+      }
       renderAll();
       showToast('Tarjeta eliminada.', 'info');
     }
@@ -1412,7 +1537,7 @@
       const deckName = document.getElementById('bulk-deck-name').value.trim() || 'Vocabulario Nuevo';
       if (!raw) return;
       const today = getTodayDateString();
-      let importedCount = 0;
+      const incoming = [];
 
       try {
         const cleanedJson = raw.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
@@ -1420,7 +1545,7 @@
         const list = Array.isArray(parsed) ? parsed : (parsed.flashcards || []);
         list.forEach((item, idx) => {
           if (item.front && Array.isArray(item.meanings) && item.meanings.length > 0) {
-            cards.unshift({
+            incoming.push({
               id: `card_imp_${Date.now()}_${idx}`,
               front: String(item.front).trim(),
               deck: item.deck || deckName,
@@ -1428,7 +1553,6 @@
               hint: String(item.hint || '').trim(),
               box: 1, nextReview: today, lastReviewed: null, reps: 0, lapses: 0
             });
-            importedCount++;
           }
         });
       } catch (_) {
@@ -1440,23 +1564,25 @@
               if (parts[i]) meanings.push({ meaning: parts[i], example: parts[i + 1] || `Example with "${parts[0]}".` });
             }
             if (meanings.length > 0) {
-              cards.unshift({
+              incoming.push({
                 id: `card_line_${Date.now()}_${idx}`,
                 front: parts[0], deck: deckName, meanings, hint: '',
                 box: 1, nextReview: today, lastReviewed: null, reps: 0, lapses: 0
               });
-              importedCount++;
             }
           }
         });
       }
 
-      if (importedCount > 0) {
-        syncUpsertMany(cards.slice(0, importedCount));
+      if (incoming.length > 0) {
+        const deduped = deduplicateCardsList([...incoming, ...cards], false).uniqueCards;
+        const addedCount = Math.max(0, deduped.length - cards.length);
+        cards = deduped;
+        syncUpsertMany(cards.slice(0, Math.max(incoming.length, addedCount)));
         document.getElementById('bulk-import-textarea').value = '';
         closeImportModal();
         renderAll();
-        showToast(`Se agregaron ${importedCount} tarjeta(s).`, 'success');
+        showToast(addedCount > 0 ? `Se agregaron ${addedCount} tarjeta(s).` : 'Esas tarjetas ya existían (no se duplicaron).', 'success');
       } else {
         showToast('No se reconoció el formato.', 'error');
       }
@@ -1482,7 +1608,7 @@
         try {
           const parsed = JSON.parse(e.target.result);
           if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].front) {
-            cards = parsed;
+            cards = deduplicateCardsList(parsed, false).uniqueCards;
             syncUpsertMany(cards);
             closeImportModal();
             renderAll();
